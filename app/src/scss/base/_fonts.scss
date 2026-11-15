@@ -1,0 +1,92 @@
+// -----------------------------------------------------------------------------
+// This file contains all @font-face declarations, if any.
+// -----------------------------------------------------------------------------
+
+/* Webfont-based icons (generated with icon-font-loader with SVG icons in images/icons folder)
+   ========================================================================== */
+
+// .icon-fr::before { icon-font: url("../assets/icons/fr.svg"); }
+// .icon-en::before { icon-font: url("../assets/icons/en.svg"); }
+
+/* Work Sans
+   ========================================================================== */
+
+/**
+* Bold
+*/
+@font-face {
+  font-family: "Work Sans Bold";
+  src: url("../assets/fonts/WorkSans/WorkSans-Bold.ttf") format("truetype");
+  font-weight: bold;
+  font-style: normal;
+}
+
+/**
+* Bold Italic
+*/
+@font-face {
+  font-family: "Work Sans Bold Italic";
+  src: url("../assets/fonts/WorkSans/WorkSans-BoldItalic.ttf") format("truetype");
+  font-weight: bold;
+  font-style: italic;
+}
+
+/**
+* Medium
+*/
+@font-face {
+  font-family: "Work Sans Medium";
+  src: url("../assets/fonts/WorkSans/WorkSans-Medium.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+/**
+* Medium Italic
+*/
+@font-face {
+  font-family: "Work Sans Medium Italic";
+  src: url("../assets/fonts/WorkSans/WorkSans-MediumItalic.ttf") format("truetype");
+  font-weight: normal;
+  font-style: italic;
+}
+
+/**
+* Regular
+*/
+@font-face {
+  font-family: "Work Sans Regular";
+  src: url("../assets/fonts/WorkSans/WorkSans-Regular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+/**
+* Light
+*/
+@font-face {
+  font-family: "Work Sans Light";
+  src: url("../assets/fonts/WorkSans/WorkSans-Light.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+/**
+* Light Italic
+*/
+@font-face {
+  font-family: "Work Sans Light Italic";
+  src: url("../assets/fonts/WorkSans/WorkSans-LightItalic.ttf") format("truetype");
+  font-weight: normal;
+  font-style: italic;
+}
+
+/**
+* Italic
+*/
+@font-face {
+  font-family: "Work Sans Light Italic";
+  src: url("../assets/fonts/WorkSans/WorkSans-Italic.ttf") format("truetype");
+  font-weight: normal;
+  font-style: italic;
+}
