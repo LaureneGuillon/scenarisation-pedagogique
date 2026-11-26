@@ -9,6 +9,14 @@ import { createPortal } from "react-dom";
 import { Container, Card, Form, Button, Dropdown } from "react-bootstrap";
 import PropTypes from "prop-types";
 import html2pdf from "html2pdf.js";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { DndContext, closestCenter } from '@dnd-kit/core';
+import { CSS } from '@dnd-kit/utilities';
 
 const categories = [
   { value: "Routine", color: "routine", icon: "bi-arrow-repeat" },
@@ -180,6 +188,8 @@ const calculateDuration = (start, end) => {
   if (endTotal < startTotal) endTotal += 24 * 60;
 
   const duration = endTotal - startTotal;
+
+  if (duration < 60) return `${duration} min`;
 
   return `${Math.floor(duration / 60)} h ${String(duration % 60).padStart(2, "0")}`;
 };
@@ -485,6 +495,19 @@ ObjectiveEditor.propTypes = {
 };
 
 function SequenceCard({ sequence, index, onChange, onDelete }) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
+    id: sequence.id,
+  });
+
+  const dateRef = useRef(null);
+  const startTimeRef = useRef(null);
+  const endTimeRef = useRef(null);
+
+  const dndStyle = {
+    transition,
+    transform: CSS.Transform.toString(transform),
+  };
+    
   const update = (field, value) => onChange(sequence.id, field, value);
   const category = getCategory(sequence.category);
 
@@ -497,250 +520,268 @@ function SequenceCard({ sequence, index, onChange, onDelete }) {
   ];
 
   return (
-    <Card className={`sequence-card category-${category.color}`}>
-      <Card.Body>
+    <div 
+      key={sequence.id}
+      className="sequence-card-container"
+      ref={setNodeRef}
+      style={dndStyle}
+    >
+      <div {...attributes} {...listeners} className="cursor-grab">
+        ⋮⋮
+      </div>
+      <Card 
+        className={`sequence-card category-${category.color}`}
+      >
+        <Card.Body>
 
-        {/* Card header */}
-        <div className="sequence-card-header">
-          <div className="sequence-top-controls">
-            <div className="sequence-bookmark">
-              <span>{index + 1}</span>
-            </div>
-
-            <Dropdown className="category-picker" align="start">
-              <Dropdown.Toggle
-                variant="light"
-                size="sm"
-                className="category-picker-button"
-                title={`Catégorie : ${sequence.category}`}
-                aria-label={`Catégorie : ${sequence.category}`}
-              >
-                <i className={`bi ${category.icon}`} />
-                <span>{sequence.category}</span>
-              </Dropdown.Toggle>
-
-              <Dropdown.Menu>
-                {categories.map((item) => (
-                  <Dropdown.Item
-                    key={item.value}
-                    active={sequence.category === item.value}
-                    onClick={() => update("category", item.value)}
-                  >
-                    <i className={`bi ${item.icon} me-2`} />
-                    {item.value}
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown>
-          </div>
-
-          {/* Schedule fields in header */}
-          <div className="sequence-schedule">
-            <div className="schedule-header-field schedule-date">
-              <Form.Label>Date</Form.Label>
-              <Form.Control
-                type="date"
-                value={sequence.date}
-                onChange={(event) => update("date", event.target.value)}
-              />
-            </div>
-
-            <div className="schedule-header-field">
-              <Form.Label>De</Form.Label>
-              <Form.Control
-                type="time"
-                value={sequence.startTime}
-                onChange={(event) =>
-                  update("startTime", event.target.value)
-                }
-              />
-            </div>
-
-            <div className="schedule-header-field">
-              <Form.Label>À</Form.Label>
-              <Form.Control
-                type="time"
-                value={sequence.endTime}
-                onChange={(event) =>
-                  update("endTime", event.target.value)
-                }
-              />
-            </div>
-
-            <div className="schedule-header-field schedule-duration">
-              <Form.Label>Durée</Form.Label>
-              <div className="duration-display">
-                {calculateDuration(sequence.startTime, sequence.endTime) || "—"}
-              </div>
-            </div>
-          </div>
-
-          <Button
-            type="button"
-            variant="light"
-            className="sequence-delete-button"
-            onClick={() => onDelete(sequence.id)}
-            title="Supprimer cette séquence"
-            aria-label="Supprimer cette séquence"
-          >
-            <i className="bi bi-trash3" />
-          </Button>
-        </div>
-
-        {/* Sequence content */}
-        <div className="sequence-line">
-
-          <div className="sequence-group objectives-group">
-            <div className="sequence-group-title">
-              Objectifs pédagogiques
-            </div>
-
-            <div className="sequence-group-fields">
-              <div className="sequence-field objectives-field">
-                <Form.Label>Objectifs</Form.Label>
-
-                <div className="objectives-edit">
-                  <ObjectiveEditor
-                    objectives={sequence.objectives}
-                    onChange={(value) => update("objectives", value)}
-                  />
-                </div>
-
-                <div className="objectives-print">
-                  {getValidatedObjectives(sequence.objectives).length > 0 ? (
-                    <ul>
-                      {getValidatedObjectives(sequence.objectives).map((objective) => (
-                        <li key={objective.id}>
-                          {formatObjective(objective)}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <span>—</span>
-                  )}
-                </div>
+          {/* Card header */}
+          <div className="sequence-card-header">
+            <div className="sequence-top-controls">
+              <div className="sequence-bookmark">
+                <span>{index + 1}</span>
               </div>
 
-              <div className="sequence-field taxonomy-field">
-                <Form.Label>Niveau taxonomique</Form.Label>
-                <div className="taxonomy-badges">
-                  {selectedLevels.map((level) => (
-                    <span
-                      key={level}
-                      className={`taxonomy-badge ${taxonomyColors[level]}`}
-                      title={level}
-                      aria-label={level}
+              <Dropdown className="category-picker" align="start">
+                <Dropdown.Toggle
+                  variant="light"
+                  size="sm"
+                  className="category-picker-button"
+                  title={`Catégorie : ${sequence.category}`}
+                  aria-label={`Catégorie : ${sequence.category}`}
+                >
+                  <i className={`bi ${category.icon}`} />
+                  <span>{sequence.category}</span>
+                </Dropdown.Toggle>
+
+                <Dropdown.Menu>
+                  {categories.map((item) => (
+                    <Dropdown.Item
+                      key={item.value}
+                      active={sequence.category === item.value}
+                      onClick={() => update("category", item.value)}
                     >
-                      {taxonomyNumbers[level]}
-                    </span>
+                      <i className={`bi ${item.icon} me-2`} />
+                      {item.value}
+                    </Dropdown.Item>
                   ))}
-                </div>
-              </div>
+                </Dropdown.Menu>
+              </Dropdown>
             </div>
-          </div>
 
-          <div className="sequence-group">
-            <div className="sequence-group-title">Activités</div>
-
-            <div className="sequence-group-fields">
-              <div className="sequence-field learner-field">
-                <Form.Label>Actions apprenants</Form.Label>
+            {/* Schedule fields in header */}
+            <div className="sequence-schedule">
+              <div className="schedule-header-field schedule-date">
+                <Form.Label>Date</Form.Label>
                 <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={sequence.learnerActions}
+                  ref={dateRef}
+                  type="date"
+                  value={sequence.date}
+                  onClick={(e) => e.currentTarget.showPicker?.()}
+                  onChange={(event) => update("date", event.target.value)}
+                />
+              </div>
+
+              <div className="schedule-header-field">
+                <Form.Label>De</Form.Label>
+                <Form.Control
+                  ref={startTimeRef}
+                  type="time"
+                  value={sequence.startTime}
+                  onClick={(e) => e.currentTarget.showPicker?.()}
                   onChange={(event) =>
-                    update("learnerActions", event.target.value)
+                    update("startTime", event.target.value)
                   }
-                  placeholder="Actions des apprenants..."
                 />
-
-                <div className="print-only">
-                  <PrintableText value={sequence.learnerActions} />
-                </div>
               </div>
 
-              <div className="sequence-field trainer-field">
-                <Form.Label>Actions formateur</Form.Label>
+              <div className="schedule-header-field">
+                <Form.Label>À</Form.Label>
                 <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={sequence.trainerActions}
+                  ref={endTimeRef}
+                  type="time"
+                  value={sequence.endTime}
+                  onClick={(e) => e.currentTarget.showPicker?.()}
                   onChange={(event) =>
-                    update("trainerActions", event.target.value)
+                    update("endTime", event.target.value)
                   }
-                  placeholder="Actions du formateur..."
                 />
+              </div>
 
-                <div className="print-only">
-                  <PrintableText value={sequence.trainerActions} />
+              <div className="schedule-header-field schedule-duration">
+                <Form.Label>Durée</Form.Label>
+                <div className="duration-display">
+                  {calculateDuration(sequence.startTime, sequence.endTime) || "—"}
+                </div>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="light"
+              className="sequence-delete-button"
+              onClick={() => onDelete(sequence.id)}
+              title="Supprimer cette séquence"
+              aria-label="Supprimer cette séquence"
+            >
+              <i className="bi bi-trash3" />
+            </Button>
+          </div>
+
+          {/* Sequence content */}
+          <div className="sequence-line">
+
+            <div className="sequence-group objectives-group">
+              <div className="sequence-group-title">
+                Objectifs pédagogiques
+              </div>
+
+              <div className="sequence-group-fields">
+                <div className="sequence-field objectives-field">
+                  <Form.Label>Objectifs</Form.Label>
+
+                  <div className="objectives-edit">
+                    <ObjectiveEditor
+                      objectives={sequence.objectives}
+                      onChange={(value) => update("objectives", value)}
+                    />
+                  </div>
+
+                  <div className="objectives-print">
+                    {getValidatedObjectives(sequence.objectives).length > 0 ? (
+                      <ul>
+                        {getValidatedObjectives(sequence.objectives).map((objective) => (
+                          <li key={objective.id}>
+                            {formatObjective(objective)}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span>—</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="sequence-field taxonomy-field">
+                  <Form.Label>Niveau taxonomique</Form.Label>
+                  <div className="taxonomy-badges">
+                    {selectedLevels.map((level) => (
+                      <span
+                        key={level}
+                        className={`taxonomy-badge ${taxonomyColors[level]}`}
+                        title={level}
+                        aria-label={level}
+                      >
+                        {taxonomyNumbers[level]}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="sequence-group">
+              <div className="sequence-group-title">Activités</div>
+
+              <div className="sequence-group-fields">
+                <div className="sequence-field learner-field">
+                  <Form.Label>Actions apprenants</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={sequence.learnerActions}
+                    onChange={(event) =>
+                      update("learnerActions", event.target.value)
+                    }
+                    placeholder="Actions des apprenants..."
+                  />
+
+                  <div className="print-only">
+                    <PrintableText value={sequence.learnerActions} />
+                  </div>
+                </div>
+
+                <div className="sequence-field trainer-field">
+                  <Form.Label>Actions formateur</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={sequence.trainerActions}
+                    onChange={(event) =>
+                      update("trainerActions", event.target.value)
+                    }
+                    placeholder="Actions du formateur..."
+                  />
+
+                  <div className="print-only">
+                    <PrintableText value={sequence.trainerActions} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="sequence-group">
+              <div className="sequence-group-title">Contenu et ressources</div>
+
+              <div className="sequence-group-fields">
+                <div className="sequence-field content-field">
+                  <Form.Label>Contenu</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={sequence.content}
+                    onChange={(event) => update("content", event.target.value)}
+                    placeholder="Résumé du contenu..."
+                  />
+
+                  <div className="print-only">
+                    <PrintableText value={sequence.content} />
+                  </div>
+                </div>
+
+                <div className="sequence-field resources-field">
+                  <Form.Label>Ressources</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={sequence.resources}
+                    onChange={(event) => update("resources", event.target.value)}
+                    placeholder="Ressources..."
+                  />
+
+                  <div className="print-only">
+                    <PrintableText value={sequence.resources} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="sequence-group">
+              <div className="sequence-group-title">Productions attendues</div>
+
+              <div className="sequence-group-fields">
+                <div className="sequence-field expected-field">
+                  <Form.Label>Productions attendues</Form.Label>
+
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={sequence.expectedWork}
+                    onChange={(event) =>
+                      update("expectedWork", event.target.value)
+                    }
+                    placeholder="Productions attendues..."
+                  />
+
+                  <div className="print-only">
+                    <PrintableText value={sequence.expectedWork} />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-
-          <div className="sequence-group">
-            <div className="sequence-group-title">Contenu et ressources</div>
-
-            <div className="sequence-group-fields">
-              <div className="sequence-field content-field">
-                <Form.Label>Contenu</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={sequence.content}
-                  onChange={(event) => update("content", event.target.value)}
-                  placeholder="Résumé du contenu..."
-                />
-
-                <div className="print-only">
-                  <PrintableText value={sequence.content} />
-                </div>
-              </div>
-
-              <div className="sequence-field resources-field">
-                <Form.Label>Ressources</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={sequence.resources}
-                  onChange={(event) => update("resources", event.target.value)}
-                  placeholder="Ressources..."
-                />
-
-                <div className="print-only">
-                  <PrintableText value={sequence.resources} />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="sequence-group">
-            <div className="sequence-group-title">Productions attendues</div>
-
-            <div className="sequence-group-fields">
-              <div className="sequence-field expected-field">
-                <Form.Label>Productions attendues</Form.Label>
-
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={sequence.expectedWork}
-                  onChange={(event) =>
-                    update("expectedWork", event.target.value)
-                  }
-                  placeholder="Productions attendues..."
-                />
-
-                <div className="print-only">
-                  <PrintableText value={sequence.expectedWork} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Card.Body>
-    </Card>
+        </Card.Body>
+      </Card>
+    </div>
   );
 }
 
@@ -1003,6 +1044,19 @@ export default function IndexApp() {
     audience?.trim() &&
     sequences?.length > 0;
 
+  
+  const handleOnDragEnd = (event) => {
+    const { active, over } = event;
+    if (active.id === over?.id) {
+      return;
+    }
+    setSequences((items) => {
+      const oldIndex = items.findIndex((item) => item.id === active.id);
+      const newIndex = items.findIndex((item) => item.id === over?.id);
+      return arrayMove(items, oldIndex, newIndex);
+    });
+  };
+
   return (
     <Container fluid className="app-container" ref={pdfRef}>
       <header className="formation-header">
@@ -1085,15 +1139,19 @@ export default function IndexApp() {
         )}
 
         <div className="sequences-list">
-          {sequences.map((sequence, index) => (
-            <SequenceCard
-              key={sequence.id}
-              sequence={sequence}
-              index={index}
-              onChange={updateSequence}
-              onDelete={deleteSequence}
-            />
-          ))}
+          <DndContext collisionDetection={closestCenter} onDragEnd={handleOnDragEnd}>
+            <SortableContext items={sequences} strategy={verticalListSortingStrategy}>
+              {sequences.map((sequence, index) => (
+                <SequenceCard
+                  key={sequence.id}
+                  sequence={sequence}
+                  index={index}
+                  onChange={updateSequence}
+                  onDelete={deleteSequence}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
         </div>
 
         <Button

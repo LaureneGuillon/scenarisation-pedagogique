@@ -300,6 +300,17 @@ body {
   width: 100%;
 }
 
+.sequence-card-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cursor-grab {
+  cursor: grab;
+}
+
 .sequence-card {
   background: var(--category-accent);
   border: 1px solid var(--category-border);
@@ -307,6 +318,7 @@ body {
   border-radius: 9px;
   box-shadow: 0 1px 3px rgb(27 59 90 / 8%);
   transition: background-color 0.2s, border-color 0.2s;
+  flex-grow: 1;
 }
 
 .sequence-card .card-body {
@@ -530,6 +542,11 @@ body {
   gap: 12px;
   min-width: 0;
   align-self: center;
+}
+
+.sequence-schedule input[type="date"],
+.sequence-schedule input[type="time"] {
+  cursor: pointer;
 }
 
 .schedule-header-field {
@@ -897,6 +914,7 @@ body {
   min-height: 58px;
   padding: 0;
   border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(241 246 248 / 80%);
 }
 
 .export-pdf-button:disabled {
@@ -1086,6 +1104,14 @@ body {
   min-width: 0 !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
+}
+
+.pdf-exporting .sequence-card-container {
+  display: block;
+}
+
+.pdf-exporting .sequence-card-container .cursor-grab {
+  display: none;
 }
 
 .pdf-exporting .sequence-card.pdf-page-break-before {
