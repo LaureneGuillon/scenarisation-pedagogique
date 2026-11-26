@@ -802,6 +802,82 @@ body {
   text-align: center;
 }
 
+
+/* Taxonomy picker */
+
+.objective-taxonomy-picker {
+  flex: 0 0 26px;
+  display: flex;
+  align-items: center;
+}
+
+.objective-taxonomy-picker > button {
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.objective-taxonomy-picker > button:hover {
+  transform: scale(1.12);
+  box-shadow: 0 2px 6px rgb(27 59 90 / 20%);
+}
+
+.objective-taxonomy-picker > button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Portaled taxonomy menu */
+
+.objective-taxonomy-menu {
+  position: fixed;
+  z-index: 3000;
+  max-height: min(320px, calc(100vh - 16px));
+  padding: 5px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(27 59 90 / 20%);
+}
+
+.objective-taxonomy-menu .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.objective-taxonomy-menu .dropdown-item.active {
+  color: var(--primary);
+  background: var(--surface-soft);
+}
+
+// .objective-taxonomy-picker .dropdown-toggle {
+//   border: none;
+//   padding: 0;
+//   cursor: pointer;
+// }
+
+// .objective-taxonomy-picker .dropdown-toggle::after {
+//   display: none;
+// }
+
+// .objective-taxonomy-picker .dropdown-menu {
+//   min-width: 180px;
+//   z-index: 2000;
+// }
+
+// .objective-taxonomy-picker .dropdown-item {
+//   display: flex;
+//   align-items: center;
+//   gap: 8px;
+// }
+
 /* =========================================================
    TAXONOMY BADGES
    ========================================================= */
@@ -827,6 +903,25 @@ body {
   font-weight: 700;
   line-height: 1;
 }
+
+.objective-taxonomy-menu .taxonomy-badge {
+  width: 24px;
+  height: 24px;
+  font-size: 0.72rem;
+  flex-shrink: 0;
+}
+
+.objective-taxonomy-picker .taxonomy-badge {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 
 .taxonomy-remember {
   color: var(--taxonomy-remember-on);

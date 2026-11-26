@@ -143,7 +143,12 @@ const taxonomyNumbers = Object.fromEntries(
 
 const createId = () => `${Date.now()}-${Math.random()}`;
 
-const createObjective = () => ({ id: createId(), verb: "", text: "" });
+const createObjective = () => ({
+  id: createId(),
+  verb: "",
+  text: "",
+  taxonomyOverride: "",
+});
 
 const getValidatedObjectives = (objectives) =>
   objectives.filter(
@@ -214,6 +219,7 @@ PrintableText.defaultProps = {
 
 /* The menu is portaled to document.body so the horizontally
    scrolling .sequence-line cannot clip it. */
+
 function ObjectiveVerbPicker({ value, onChange, label }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -225,8 +231,15 @@ function ObjectiveVerbPicker({ value, onChange, label }) {
   const searchRef = useRef(null);
 
   const query = searchTerm.trim().toLocaleLowerCase("fr");
+
   const filteredVerbs = objectiveVerbs.filter(({ verb }) =>
     verb.toLocaleLowerCase("fr").includes(query)
+  );
+
+  // Check whether the search term exactly matches an existing verb
+  const exactMatch = objectiveVerbs.some(
+    ({ verb }) =>
+      verb.toLocaleLowerCase("fr") === query
   );
 
   const updateMenuPosition = useCallback(() => {
@@ -238,6 +251,7 @@ function ObjectiveVerbPicker({ value, onChange, label }) {
     const rect = toggle.getBoundingClientRect();
     const padding = 8;
     const width = Math.min(260, window.innerWidth - padding * 2);
+
     const left = Math.min(
       Math.max(padding, rect.left),
       window.innerWidth - width - padding
@@ -280,6 +294,15 @@ function ObjectiveVerbPicker({ value, onChange, label }) {
     onChange(verb);
     closeMenu();
     toggleRef.current?.focus();
+  };
+
+  // Allow selecting a custom verb
+  const chooseCustomVerb = () => {
+    const customVerb = searchTerm.trim();
+
+    if (!customVerb) return;
+
+    chooseVerb(customVerb);
   };
 
   useLayoutEffect(() => {
@@ -342,29 +365,61 @@ function ObjectiveVerbPicker({ value, onChange, label }) {
             <Form.Control
               ref={searchRef}
               type="search"
-              placeholder="Rechercher..."
+              placeholder="Rechercher ou saisir un verbe..."
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              aria-label="Rechercher"
+              aria-label="Rechercher ou saisir un verbe"
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && searchTerm.trim()) {
+                  event.preventDefault();
+
+                  const matchingVerb = objectiveVerbs.find(
+                    ({ verb }) =>
+                      verb.toLocaleLowerCase("fr") === query
+                  );
+
+                  chooseVerb(matchingVerb?.verb || searchTerm.trim());
+                }
+              }}
             />
           </div>
 
-          {filteredVerbs.length > 0 ? (
-            filteredVerbs.map(({ verb, level }) => (
-              <button
-                key={verb}
-                type="button"
-                role="option"
-                aria-selected={value === verb}
-                className={`dropdown-item ${value === verb ? "active" : ""}`}
-                onClick={() => chooseVerb(verb)}
-              >
-                {verb}
-                <span className="visually-hidden"> — {level}</span>
-              </button>
-            ))
-          ) : (
-            <div className="objective-verb-empty">Aucune valeur trouvée</div>
+          {/* Custom verb option */}
+          {query && !exactMatch && (
+            <button
+              type="button"
+              role="option"
+              aria-selected={false}
+              className="dropdown-item objective-verb-custom"
+              onClick={chooseCustomVerb}
+            >
+              <i className="bi bi-plus-lg me-2" aria-hidden="true" />
+              Utiliser « {searchTerm.trim()} »
+            </button>
+          )}
+
+          {/* Predefined verbs */}
+          {filteredVerbs.map(({ verb, level }) => (
+            <button
+              key={verb}
+              type="button"
+              role="option"
+              aria-selected={value === verb}
+              className={`dropdown-item ${
+                value === verb ? "active" : ""
+              }`}
+              onClick={() => chooseVerb(verb)}
+            >
+              {verb}
+              <span className="visually-hidden"> — {level}</span>
+            </button>
+          ))}
+
+          {/* Empty state */}
+          {!query && filteredVerbs.length === 0 && (
+            <div className="objective-verb-empty">
+              Aucune valeur trouvée
+            </div>
           )}
         </div>,
         document.body
@@ -383,9 +438,14 @@ function ObjectiveVerbPicker({ value, onChange, label }) {
         aria-expanded={isOpen}
         onClick={toggleMenu}
       >
-        <span className="text-truncate">{value || "Verbe d'action..."}</span>
+        <span className="text-truncate">
+          {value || "Verbe d'action..."}
+        </span>
+
         <i
-          className={`bi ${isOpen ? "bi-chevron-up" : "bi-chevron-down"}`}
+          className={`bi ${
+            isOpen ? "bi-chevron-up" : "bi-chevron-down"
+          }`}
           aria-hidden="true"
         />
       </Button>
@@ -407,20 +467,185 @@ const objectivePropType = PropTypes.shape({
   text: PropTypes.string.isRequired,
 });
 
+function ObjectiveTaxonomyPicker({ value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [position, setPosition] = useState({
+    top: 0,
+    left: 0,
+    width: 190,
+  });
+
+  const toggleRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const updatePosition = useCallback(() => {
+    const toggle = toggleRef.current;
+    if (!toggle) return;
+
+    const rect = toggle.getBoundingClientRect();
+    const padding = 8;
+    const width = Math.min(190, window.innerWidth - padding * 2);
+
+    const left = Math.min(
+      Math.max(padding, rect.left),
+      window.innerWidth - width - padding
+    );
+
+    const menuHeight = menuRef.current?.offsetHeight || 240;
+    const spaceBelow = window.innerHeight - rect.bottom;
+
+    let top = rect.bottom + 4;
+
+    if (menuHeight > spaceBelow - padding) {
+      top = rect.top - menuHeight - 4;
+    }
+
+    top = Math.max(
+      padding,
+      Math.min(top, window.innerHeight - menuHeight - padding)
+    );
+
+    setPosition({ top, left, width });
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (isOpen) updatePosition();
+  }, [isOpen, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handlePointerDown = ({ target }) => {
+      if (
+        !toggleRef.current?.contains(target) &&
+        !menuRef.current?.contains(target)
+      ) {
+        closeMenu();
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu();
+        toggleRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, closeMenu, updatePosition]);
+
+  const selectedLevel = value || "";
+
+  const menu = isOpen
+    ? createPortal(
+        <div
+          ref={menuRef}
+          className="objective-taxonomy-menu"
+          role="listbox"
+          aria-label="Niveau taxonomique"
+          style={{
+            top: position.top,
+            left: position.left,
+            width: position.width,
+            visibility: position.top === 0 ? "hidden" : "visible",
+          }}
+        >
+          {taxonomyLevels.map(({ level, color }) => (
+            <button
+              key={level}
+              type="button"
+              role="option"
+              aria-selected={selectedLevel === level}
+              className={`dropdown-item ${
+                selectedLevel === level ? "active" : ""
+              }`}
+              onClick={() => {
+                onChange(level);
+                closeMenu();
+                toggleRef.current?.focus();
+              }}
+            >
+              <span className={`taxonomy-badge ${color}`}>
+                {taxonomyNumbers[level]}
+              </span>
+              <span>{level}</span>
+            </button>
+          ))}
+        </div>,
+        document.body
+      )
+    : null;
+
+  return (
+    <div className="objective-taxonomy-picker">
+      <button
+        ref={toggleRef}
+        type="button"
+        className={`taxonomy-badge ${
+          selectedLevel
+            ? taxonomyColors[selectedLevel]
+            : "taxonomy-empty"
+        }`}
+        onClick={() => setIsOpen((current) => !current)}
+        aria-label={`Niveau taxonomique : ${selectedLevel || "Non défini"}`}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        title="Modifier le niveau taxonomique"
+      >
+        {selectedLevel
+          ? taxonomyNumbers[selectedLevel]
+          : "—"}
+      </button>
+
+      {menu}
+    </div>
+  );
+}
+
+ObjectiveTaxonomyPicker.propTypes = {
+  value: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+};
+
+ObjectiveTaxonomyPicker.defaultProps = {
+  value: "",
+};
+
 function ObjectiveEditor({ objectives, onChange }) {
   const updateObjective = (id, field, value) => {
     onChange(
       objectives.map((objective) =>
-        objective.id === id ? { ...objective, [field]: value } : objective
+        objective.id === id
+          ? { ...objective, [field]: value }
+          : objective
       )
     );
   };
 
   const addObjective = (afterId) => {
-    const index = objectives.findIndex(({ id }) => id === afterId);
+    const index = objectives.findIndex(
+      ({ id }) => id === afterId
+    );
+
     const updated = [...objectives];
 
     updated.splice(index + 1, 0, createObjective());
+
     onChange(updated);
   };
 
@@ -428,63 +653,86 @@ function ObjectiveEditor({ objectives, onChange }) {
     onChange(
       objectives.length === 1
         ? [createObjective()]
-        : objectives.filter((objective) => objective.id !== id)
+        : objectives.filter(
+            (objective) => objective.id !== id
+          )
     );
   };
 
   return (
     <div className="objective-editor">
-      {objectives.map((objective, index) => (
-        <div className="objective-row" key={objective.id}>
-          <ObjectiveVerbPicker
-            value={objective.verb}
-            onChange={(verb) => updateObjective(objective.id, "verb", verb)}
-            label={`Verbe de l'objectif ${index + 1}`}
-          />
+      {objectives.map((objective, index) => {
+        const level = objective.taxonomyOverride || objectiveLevelByVerb[objective.verb] || "";
 
-          <Form.Control
-            as="textarea"
-            rows={1}
-            className="objective-text"
-            value={objective.text}
-            onChange={(event) =>
-              updateObjective(objective.id, "text", event.target.value)
-            }
-            onInput={autoResize}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                addObjective(objective.id);
+        return (
+          <div className="objective-row" key={objective.id}>
+            <ObjectiveVerbPicker
+              value={objective.verb}
+              onChange={(verb) =>
+                updateObjective(objective.id, "verb", verb)
               }
-            }}
-            placeholder="Compléter..."
-            aria-label={`Description de l'objectif ${index + 1}`}
-          />
+              label={`Verbe de l'objectif ${index + 1}`}
+            />
 
-          <Button
-            type="button"
-            variant="light"
-            onClick={() => addObjective(objective.id)}
-            title="Ajouter un objectif"
-            aria-label="Ajouter un objectif"
-          >
-            <i className="bi bi-plus-lg" />
-          </Button>
+            <Form.Control
+              as="textarea"
+              rows={1}
+              className="objective-text"
+              value={objective.text}
+              onChange={(event) =>
+                updateObjective(
+                  objective.id,
+                  "text",
+                  event.target.value
+                )
+              }
+              onInput={autoResize}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  addObjective(objective.id);
+                }
+              }}
+              placeholder="Compléter..."
+              aria-label={`Description de l'objectif ${index + 1}`}
+            />
 
-          {objectives.length > 1 && (
+            <ObjectiveTaxonomyPicker
+              value={level}
+              onChange={(newLevel) =>
+                updateObjective(
+                  objective.id,
+                  "taxonomyOverride",
+                  newLevel
+                )
+              }
+            />
+
             <Button
               type="button"
               variant="light"
-              className="objective-remove"
-              onClick={() => removeObjective(objective.id)}
-              title="Supprimer cet objectif"
-              aria-label="Supprimer cet objectif"
+              onClick={() => addObjective(objective.id)}
+              title="Ajouter un objectif"
+              aria-label="Ajouter un objectif"
             >
-              <i className="bi bi-x" />
+              <i className="bi bi-plus-lg" />
             </Button>
-          )}
-        </div>
-      ))}
+
+            {objectives.length > 1 && (
+              <Button
+                type="button"
+                variant="light"
+                className="objective-remove"
+                onClick={() => removeObjective(objective.id)}
+                title="Supprimer cet objectif"
+                aria-label="Supprimer cet objectif"
+              >
+                <i className="bi bi-x" />
+              </Button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -510,14 +758,6 @@ function SequenceCard({ sequence, index, onChange, onDelete }) {
     
   const update = (field, value) => onChange(sequence.id, field, value);
   const category = getCategory(sequence.category);
-
-  const selectedLevels = [
-    ...new Set(
-      sequence.objectives
-        .map(({ verb }) => objectiveLevelByVerb[verb])
-        .filter(Boolean)
-    ),
-  ];
 
   return (
     <div 
@@ -637,8 +877,6 @@ function SequenceCard({ sequence, index, onChange, onDelete }) {
 
               <div className="sequence-group-fields">
                 <div className="sequence-field objectives-field">
-                  <Form.Label>Objectifs</Form.Label>
-
                   <div className="objectives-edit">
                     <ObjectiveEditor
                       objectives={sequence.objectives}
@@ -658,22 +896,6 @@ function SequenceCard({ sequence, index, onChange, onDelete }) {
                     ) : (
                       <span>—</span>
                     )}
-                  </div>
-                </div>
-
-                <div className="sequence-field taxonomy-field">
-                  <Form.Label>Niveau taxonomique</Form.Label>
-                  <div className="taxonomy-badges">
-                    {selectedLevels.map((level) => (
-                      <span
-                        key={level}
-                        className={`taxonomy-badge ${taxonomyColors[level]}`}
-                        title={level}
-                        aria-label={level}
-                      >
-                        {taxonomyNumbers[level]}
-                      </span>
-                    ))}
                   </div>
                 </div>
               </div>
@@ -760,8 +982,6 @@ function SequenceCard({ sequence, index, onChange, onDelete }) {
 
               <div className="sequence-group-fields">
                 <div className="sequence-field expected-field">
-                  <Form.Label>Productions attendues</Form.Label>
-
                   <Form.Control
                     as="textarea"
                     rows={2}
@@ -974,7 +1194,7 @@ export default function IndexApp() {
 
       const pdf = await html2pdf()
         .set({
-          margin: [10, 8, 15, 8],
+          margin: [6, 6, 10, 6],
           filename: `${courseName.trim().replace(/[/\\:*?"<>|]/g, "-")}.pdf`,
           image: {
             type: "jpeg",
@@ -995,7 +1215,7 @@ export default function IndexApp() {
           },
           pagebreak: {
             mode: ["css", "legacy"],
-            avoid: [".sequence-card"],
+            avoid: [".objective-row"],
           },
         })
         .from(element)
